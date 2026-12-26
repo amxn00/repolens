@@ -1,7 +1,10 @@
+![CI](https://github.com/amxn00/repolens/actions/workflows/ci.yml/badge.svg)
+
 # RepoLens
 
-A polished, public GitHub portfolio analyzer for students and early-career developers. Built with React 19, TypeScript, and TanStack Start. No token, sign-in, paid API, AI call, secret, or database is required.
+**Live app:** https://amxn00-repolens.lovable.app
 
+RepoLens analyzes public GitHub profiles and repositories to assess portfolio readiness for students and early-career developers. Built with React 19, TypeScript, and TanStack Start. No token, sign-in, paid API, AI call, secret, or database is required.
 ## Features
 
 - Public profile summary, public repository count, stars, forks, and followers.
