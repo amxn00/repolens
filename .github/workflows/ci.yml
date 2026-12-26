@@ -8,11 +8,21 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses GitHub's SHA-256 object format. actions/checkout
+      # currently initializes a SHA-1 repository, so fetch the public source
+      # archive instead of trying to fetch a 64-character Git object ID.
+      - name: Download source archive
+        run: |
+          curl --fail --location --retry 3 \
+            https://api.github.com/repos/amxn00/repolens/tarball/${GITHUB_SHA} \
+            --output source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+          cp -a source/. .
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
