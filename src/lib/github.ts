@@ -5,6 +5,14 @@ import {
   type Profile,
   type Repository,
 } from "./repolens";
+
+const CACHE_TTL_MS = 60_000;
+const responseCache = new Map<string, { expiresAt: number; value: unknown }>();
+
+export function clearGitHubCache() {
+  responseCache.clear();
+}
+
 export class GitHubError extends Error {
   constructor(
     message: string,
@@ -14,9 +22,11 @@ export class GitHubError extends Error {
     super(message);
   }
 }
+
 export function validUsername(value: string) {
-  return /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(value);
+  return /^[a-z\\d](?:[a-z\\d]|-(?=[a-z\\d])){0,38}$/i.test(value);
 }
+
 export async function fetchAnalysis(
   username: string,
   signal: AbortSignal,
@@ -29,8 +39,17 @@ export async function fetchAnalysis(
     );
   let remaining: number | null = null;
   const warnings: string[] = [];
+
   async function request<T>(path: string): Promise<T> {
-    const response = await fetch(`https://api.github.com${path}`, {
+    if (signal.aborted) throw new DOMException("The operation was aborted.", "AbortError");
+    const url = `https://api.github.com${path}`;
+    const cached = responseCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) {
+      return structuredClone(cached.value) as T;
+    }
+    if (cached) responseCache.delete(url);
+
+    const response = await fetch(url, {
       signal,
       headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
     });
@@ -49,8 +68,11 @@ export async function fetchAnalysis(
         resetText,
       );
     }
-    return response.json() as Promise<T>;
+    const value = (await response.json()) as T;
+    responseCache.set(url, { expiresAt: Date.now() + CACHE_TTL_MS, value });
+    return structuredClone(value);
   }
+
   onProgress("Fetching public profile…");
   const profile = await request<Profile>(`/users/${encodeURIComponent(username)}`);
   const repositories: Repository[] = [];
