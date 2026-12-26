@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchAnalysis, GitHubError } from "@/lib/github";
+import { clearGitHubCache, fetchAnalysis } from "@/lib/github";
 
 const profile = {
   login: "octocat",
@@ -42,6 +42,7 @@ function jsonResponse(data: unknown, status = 200, headers?: HeadersInit) {
 }
 
 afterEach(() => {
+  clearGitHubCache();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -123,5 +124,28 @@ describe("GitHub public API analysis", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(fetchAnalysis("octocat", controller.signal, vi.fn())).rejects.toBe(abortError);
+  });
+
+  it("reuses successful public API responses during the short cache window", async () => {
+    clearGitHubCache();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(profile, 200, { "x-ratelimit-remaining": "48" }))
+      .mockResolvedValueOnce(jsonResponse([repository], 200, { "x-ratelimit-remaining": "47" }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          truncated: false,
+          tree: [{ path: "README.md" }, { path: "src/app.test.ts" }],
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = await fetchAnalysis("octocat", new AbortController().signal, vi.fn());
+    const second = await fetchAnalysis("octocat", new AbortController().signal, vi.fn());
+
+    expect(first.repositories[0]?.readme).toBe("present");
+    expect(second.repositories[0]?.tests).toBe("present");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(second.repositories).not.toBe(first.repositories);
   });
 });
