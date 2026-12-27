@@ -13,9 +13,10 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "bun run preview -- --host 127.0.0.1 --port 4173",
+    // Nitro's cloudflare_module preset is previewed with Wrangler, not vite preview.
+    command: "npx wrangler dev --config .output/server/wrangler.json --local --port 4173",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    timeout: 60_000,
   },
 });
