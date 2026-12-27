@@ -57,4 +57,70 @@ test.describe("RepoLens browser smoke tests", () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
   });
+
+  test("sorts repositories by stars and reflects the choice in the URL", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Main navigation" })
+      .getByRole("button", { name: /repositories/i }).click();
+
+    await page.getByRole("combobox", { name: "Sort repositories" }).click();
+    await page.getByRole("option", { name: "Most stars" }).click();
+
+    await expect(page).toHaveURL(/sort=stars/);
+    await expect(page.locator(".repo-card .repo-name").first()).toHaveText("devflow");
+  });
+
+  test("exports the demo report as JSON", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /Export report/ }).click();
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download JSON" }).click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toBe("repolens-alex-morgan-demo.json");
+  });
+
+  test("shows a recoverable message when GitHub cannot find a username", async ({ page }) => {
+    await page.route("https://api.github.com/users/octocat", (route) =>
+      route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Not Found" }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "GitHub username" }).fill("octocat");
+    await page.getByRole("button", { name: "Analyze profile" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("Check the username");
+    await expect(page.getByText("Demo mode")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use demo" })).toBeVisible();
+  });
+
+  test("can cancel a live analysis while keeping the previous demo visible", async ({ page }) => {
+    await page.route("https://api.github.com/users/octocat", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      try {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ login: "octocat" }),
+        });
+      } catch {
+        // The browser request is expected to be aborted when the user cancels.
+      }
+    });
+
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "GitHub username" }).fill("octocat");
+    await page.getByRole("button", { name: "Analyze profile" }).click();
+    await expect(page.locator(".loading-banner")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(page.locator(".loading-banner")).toHaveCount(0);
+    await expect(page.getByText("Demo mode")).toBeVisible();
+  });
+
 });
