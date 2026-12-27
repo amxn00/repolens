@@ -60,6 +60,8 @@ All analysis data is held in memory. No profile results, username history, or re
 
 ## GitHub REST behavior
 
+Successful GitHub API GET responses are cached in memory for 60 seconds, so repeating an analysis in the same browser session can reuse profile, repository-list, and file-tree responses instead of spending the same unauthenticated API quota again. Cached values are cloned before use so one analysis cannot mutate another analysis's cached data. Failed responses are never cached, and a request whose abort signal is already cancelled is rejected before consulting the cache. The cache is session-local and is cleared when the page is reloaded; it does not persist usernames or analysis reports.
+
 1. Validate a 1–39-character username with GitHub-style letter/number/single-hyphen rules.
 2. Fetch `/users/{username}`.
 3. Fetch `/users/{username}/repos?type=owner&sort=pushed&per_page=100&page=N`, up to three pages (300 repositories). If the reported public count exceeds the loaded count, disclose the cap.
