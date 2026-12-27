@@ -26,3 +26,36 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
+
+  browser-e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Keep the SHA-256-compatible source download used by the verify job.
+      - name: Download source archive
+        run: |
+          curl --fail --location --retry 3 \
+            https://api.github.com/repos/amxn00/repolens/tarball/${GITHUB_SHA} \
+            --output source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+          cp -a source/. .
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install application dependencies
+        run: bun install --frozen-lockfile
+      - name: Build production app
+        run: bun run build
+      - name: Install Playwright test runner
+        run: npm install --no-save --package-lock=false --ignore-scripts @playwright/test wrangler
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npx playwright test
+        env:
+          CI: true
