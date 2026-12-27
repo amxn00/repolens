@@ -52,7 +52,7 @@ jobs:
       - name: Build production app
         run: bun run build
       - name: Install Playwright test runner
-        run: npm install --no-save --package-lock=false --ignore-scripts @playwright/test
+        run: npm install --no-save --package-lock=false --ignore-scripts @playwright/test wrangler
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
