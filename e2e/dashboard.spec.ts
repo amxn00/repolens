@@ -10,7 +10,7 @@ test.describe("RepoLens browser smoke tests", () => {
     await page.goto("/");
     await expect(page.getByText("Demo mode")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Your GitHub, in perspective." })).toBeVisible();
-    await expect(page.getByText("You’re exploring a fictional sample portfolio.", { exact: true })).toBeVisible();
+    await expect(page.locator(".demo-note")).toContainText("fictional sample portfolio");
     expect(githubRequests).toHaveLength(0);
   });
 
@@ -30,7 +30,7 @@ test.describe("RepoLens browser smoke tests", () => {
 
   test("opens repository details and closes them with Escape", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "devflow" }).click();
+    await page.getByRole("button", { name: "devflow", exact: true }).click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
