@@ -195,6 +195,9 @@ describe("Formatting, filtering and exports", () => {
   it("accepts GitHub usernames but rejects URL paths and invalid hyphens", () => {
     expect(validUsername("octocat")).toBe(true);
     expect(validUsername("alex-morgan")).toBe(true);
+    expect(validUsername("dev2026")).toBe(true);
+    expect(validUsername("2dev")).toBe(true);
+    expect(validUsername("dev-2")).toBe(true);
     for (const name of ["-alex", "alex-", "alex--morgan", "a/b", "", "a".repeat(40)])
       expect(validUsername(name)).toBe(false);
   });
