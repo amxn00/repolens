@@ -24,7 +24,7 @@ export class GitHubError extends Error {
 }
 
 export function validUsername(value: string) {
-  return /^[a-z\\d](?:[a-z\\d]|-(?=[a-z\\d])){0,38}$/i.test(value);
+  return /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(value);
 }
 
 export async function fetchAnalysis(
